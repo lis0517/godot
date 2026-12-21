@@ -392,10 +392,15 @@ bool OS_Android::main_loop_iterate(bool *r_should_swap_buffers) {
 	bool exit = Main::iteration();
 
 	if (r_should_swap_buffers) {
-		*r_should_swap_buffers = !is_in_low_processor_usage_mode() ||
-				dsa->should_swap_buffers() ||
-				RenderingServer::get_singleton()->has_changed() ||
-				current_frames_drawn != Engine::get_singleton()->get_frames_drawn();
+		if (!RenderingServer::get_singleton()->is_render_loop_enabled() &&
+				current_frames_drawn == Engine::get_singleton()->get_frames_drawn()) {
+			*r_should_swap_buffers = false;
+		} else {
+			*r_should_swap_buffers = !is_in_low_processor_usage_mode() ||
+					dsa->should_swap_buffers() ||
+					RenderingServer::get_singleton()->has_changed() ||
+					current_frames_drawn != Engine::get_singleton()->get_frames_drawn();
+		}
 	}
 
 	return exit;
@@ -898,6 +903,9 @@ bool OS_Android::_check_internal_feature_support(const String &p_feature) {
 		return true;
 	}
 	if (p_feature == "mobile") {
+		return true;
+	}
+	if (p_feature == "no_undrawn_swap") {
 		return true;
 	}
 #if defined(__aarch64__)
